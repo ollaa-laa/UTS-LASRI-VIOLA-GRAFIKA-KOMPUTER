@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <title>UTS Grafika Komputer Lasri Viola</title>
+    <style>
+       * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', sans-serif; }
+
+body { 
+    background: #b2a4d4; /* latar belakang halaman */
+    display: flex; 
+    justify-content: center; 
+    align-items: center; 
+    min-height: 100vh; 
+}
+
+.dashboard-card { 
+    
+    background: #d0c4eb; 
+    padding: 25px; 
+    border-radius: 24px; 
+    box-shadow: 0 10px 30px rgba(0,0,0,0.1); 
+    margin: auto; 
+}
+
+h2 { 
+    text-align: center; 
+    margin-bottom: 20px; 
+    color: #4a3f75; 
+}
+
+.main-layout { display: flex; gap: 25px; }
+
+
+canvas { 
+    background: #fdfbff;
+    border: 2px dashed #9d8dbd; 
+    border-radius: 15px; 
+}
+
+.coord-tracker { 
+    font-size: 13px; 
+    color: #5c547a; 
+    margin-top: 8px; 
+    text-align: center; 
+    font-weight: 500;
+}
+
+
+.control-section { flex: 1; display: flex; flex-direction: column; gap: 12px; }
+
+.input-section { 
+    background: rgba(255, 255, 255, 0.5); 
+    padding: 15px; 
+    border-radius: 15px; 
+    border: 1px solid rgba(255, 255, 255, 0.3); 
+}
+
+.coord-inputs { display: flex; gap: 8px; margin-top: 5px; margin-bottom: 12px; }
+
+input { 
+    width: 100%; 
+    padding: 10px; 
+    border: 1px solid #c4b9e0; 
+    border-radius: 8px; 
+    outline: none;
+    background: #fff;
+}
+
+label { font-size: 13px; font-weight: 700; color: #4a3f75; }
+
+.tools-row { 
+    display: flex; 
+    justify-content: space-between; 
+    align-items: center;
+    border-top: 1px solid rgba(157, 141, 189, 0.3); 
+    
+    padding: 15px 40px 10px 40px; 
+    margin-top: 10px;
+}
+
+
+button { 
+    width: 100%; 
+    padding: 12px; 
+    border: none; 
+    border-radius: 10px; 
+    font-weight: 700; 
+    cursor: pointer; 
+    transition: 0.2s;
+}
+
+.btn-gambar { 
+    background: #6c5da7; 
+    color: #fff; 
+}
+
+.btn-gambar:hover { background: #5a4b91; }
+
+.btn-hapus { 
+    background: #f8d7da; 
+    color: #b02a37; 
+    margin-top: 5px; 
+}
+
+
+.color-picker { position: relative; }
+.selected-color { width: 30px; height: 30px; border-radius: 50%; border: 2px solid #fff; }
+.color-panel { 
+    display: none; position: absolute; top: 35px; background: #fff; 
+    padding: 8px; border-radius: 10px; gap: 8px; z-index: 10;
+    box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+}
+.color-panel.open { display: flex; }
+.color-swatch { width: 22px; height: 22px; border-radius: 50%; }
+    </style>
+</head>
+<body>
+
+<div class="dashboard-card">
+    <h2 style="text-align: center; margin-bottom: 15px;">Algoritma Garis DDA</h2>
+    
+    <div class="main-layout">
+        <div>
+            <canvas id="canvasUtama" width="500" height="500"></canvas>
+            <div class="coord-tracker">Kursor: <span id="info"> (0,0) </span></div>
+        </div>
+
+        <div class="control-section">
+            <div class="input-section">
+                <label>Titik Awal (x1, y1)</label>
+                <div class="coord-inputs">
+                    <input type="number" id="x1" value="20">
+                    <input type="number" id="y1" value="20">
+                </div>
+                <label>Titik Akhir (x2, y2)</label>
+                <div class="coord-inputs">
+                    <input type="number" id="x2" value="350">
+                    <input type="number" id="y2" value="200">
+                </div>
+                <div class="tools-row">
+                    <div style="display:flex; align-items:center; gap:5px">
+                        <label>Warna:</label>
+                        <div class="color-picker">
+                            <button id="btnWarna" class="selected-color"></button>
+                            <div id="panelWarna" class="color-panel">
+                                <button class="color-swatch" data-color="#ff007f" style="background:#ff007f"></button>
+                                <button class="color-swatch" data-color="#2563eb" style="background:#2563eb"></button>
+                                <button class="color-swatch" data-color="#10b981" style="background:#10b981"></button>
+                                <button class="color-swatch" data-color="#000" style="background:#000"></button>
+                            </div>
+                        </div>
+                    </div>
+                    <div style="display:flex; align-items:center; gap:5px">
+                        <label>Tebal:</label>
+                        <input type="number" id="tebal" value="2" style="width:45px">
+                    </div>
+                </div>
+            </div>
+            <button onclick="buatGaris()" class="btn-gambar">Gambar</button>
+            <button onclick="hapus()" class="btn-hapus">Hapus</button>
+        </div>
+    </div>
+</div>
+
+<script>
+
+    //drag and drop
+// Ambil elemen penting
+const canvas = document.getElementById("canvasUtama");
+const ctx = canvas.getContext("2d");
+const btnWarna = document.getElementById("btnWarna");
+const panelWarna = document.getElementById("panelWarna");
+const colorSwatches = document.querySelectorAll(".color-swatch");
+
+// Status awal
+let warna = "#ff007f"; 
+let isDrawing = false;
+let startX = 0, startY = 0;
+let daftarGaris = []; 
+
+// --- ini llogika warna ---
+btnWarna.style.background = warna;
+
+btnWarna.onclick = (e) => {
+    e.stopPropagation();
+    panelWarna.classList.toggle("open");
+};
+
+colorSwatches.forEach(swatch => {
+    swatch.onclick = () => {
+        warna = swatch.dataset.color;
+        btnWarna.style.background = warna;
+        panelWarna.classList.remove("open");
+    };
+});
+
+// kalau nan ko Tutup panel kalau klik di luar
+document.onclick = () => panelWarna.classList.remove("open");
+
+// ini tuk fungsi pembantu
+function getMousePos(canvas, evt) {
+    const rect = canvas.getBoundingClientRect();
+    return {
+        x: Math.round(evt.clientX - rect.left),
+        y: Math.round(evt.clientY - rect.top)
+    };
+}
+
+function redrawCanvas() {
+    // ni Bersihkan seluruh canvas 
+    ctx.clearRect(0, 0, canvas.width, canvas.height); 
+    
+    // Gambar ulang semua garis yg di simpan di memor
+    daftarGaris.forEach(g => {
+        gambaringDDA(g.x1, g.y1, g.x2, g.y2, g.color, g.width);
+    });
+}
+
+// menangkap posisi awal ketika di tekan
+canvas.onmousedown = (e) => {
+    isDrawing = true;
+    const pos = getMousePos(canvas, e);
+    startX = pos.x; startY = pos.y;
+    
+    // 
+    document.getElementById("x1").value = startX;
+    document.getElementById("y1").value = startY;
+};
+
+//ini code untuk gerakkan kursor: visualisasi garis sementara
+canvas.onmousemove = (e) => {
+    const pos = getMousePos(canvas, e);
+    document.getElementById("info").innerText = `(${pos.x}, ${pos.y})`;
+
+    if (isDrawing) {
+        redrawCanvas(); // Bersihin dulu
+        const t = Number(document.getElementById("tebal").value);
+        // Gambar "bayangan" garis yang sedang ditarik
+        gambaringDDA(startX, startY, pos.x, pos.y, warna, t);
+    }
+};
+
+// ni code lepas dulu klik nah dahtu baru simpan garis permanen ke memori
+canvas.onmouseup = (e) => {
+    if (isDrawing) {
+        const pos = getMousePos(canvas, e);
+        const t = Number(document.getElementById("tebal").value);
+
+        daftarGaris.push({
+            x1: startX, y1: startY, 
+            x2: pos.x, y2: pos.y, color: warna, width: t });
+
+        isDrawing = false;
+        redrawCanvas(); // Gambar ulang semua termasuk yang baru disimpan
+    }
+};
+
+// inti algoritma DDA
+function gambaringDDA(x1, y1, x2, y2, w, t) {
+    const dx = x2 - x1;
+    const dy = y2 - y1;
+    const steps = Math.max(Math.abs(dx), Math.abs(dy));
+    
+    if (steps === 0) {
+        
+        ctx.fillStyle = w;
+        ctx.fillRect(x1 - Math.floor(t/2), y1 - Math.floor(t/2), t, t);
+        return;
+    }
+
+    const xInc = dx / steps;
+    const yInc = dy / steps;
+    let currX = x1, currY = y1;
+
+    ctx.fillStyle = w;
+    for (let i = 0; i <= steps; i++) {
+        ctx.fillRect(Math.round(currX) - Math.floor(t/2), Math.round(currY) - Math.floor(t/2), t, t);
+        currX += xInc;
+        currY += yInc;
+    }
+}
+
+// iniii Fungsi tombol Hapus
+function hapus() { 
+    daftarGaris = []; 
+    ctx.clearRect(0, 0, canvas.width, canvas.height); 
+}
+
+// dannn  iniii Fungsi tombol Gambar (manual input angka)
+function buatGaris() {
+    const x1 = Number(document.getElementById("x1").value);
+    const y1 = Number(document.getElementById("y1").value);
+    const x2 = Number(document.getElementById("x2").value);
+    const y2 = Number(document.getElementById("y2").value);
+    const t = Number(document.getElementById("tebal").value);
+
+    daftarGaris.push({ x1, y1, x2, y2, color: warna, width: t });
+    redrawCanvas();
+}
+    
+</script>
+</body>
+</html>
